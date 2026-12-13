@@ -43,7 +43,7 @@ def _provider(base_url: str | None = None) -> str:
     if not url:
         return "openai"
     host = url.split("//", 1)[-1].split("/", 1)[0]
-    if "z.ai" in host or "zhipu" in host:
+    if "z.ai" in host or "zhipu" in host or "bigmodel" in host:
         return "z.ai"
     if "openai" in host:
         return "openai"
