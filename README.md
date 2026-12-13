@@ -128,13 +128,29 @@ Wipe a session's conversation memory: `{"session_id": "my-session"}`.
 
 | Variable             | Required | Default        | Description                          |
 |----------------------|----------|----------------|--------------------------------------|
-| `OPENAI_API_KEY`     | ✅ yes   | —              | Your OpenAI API key                  |
+| `OPENAI_API_KEY`     | ✅ yes   | —              | API key (OpenAI **au** Z.ai)         |
+| `OPENAI_BASE_URL`    | no       | OpenAI default | Base URL ya provider (mf. Z.ai)      |
 | `OPENAI_MODEL`       | no       | `gpt-4o-mini`  | Chat model                           |
 | `LUIZ_MOOD`          | no       | `friendly`     | Default personality                  |
 | `PORT`               | no       | `5000`         | Port the server listens on           |
 | `HISTORY_LIMIT`      | no       | `20`           | Messages kept per session            |
 | `RATE_LIMIT_PER_MIN` | no       | `30`           | Requests per minute per IP           |
 | `MAX_MESSAGE_CHARS`  | no       | `4000`         | Maximum message length               |
+
+## Using Z.ai (or any OpenAI-compatible provider)
+
+Luiz AI's brain is swappable — the OpenAI SDK talks to any OpenAI-compatible API.
+To power Luiz AI with **Z.ai** (GLM models), set these environment variables:
+
+| Variable         | Value                            |
+|------------------|----------------------------------|
+| `OPENAI_API_KEY` | Your Z.ai API key                |
+| `OPENAI_BASE_URL`| `https://api.z.ai/api/paas/v4/`  |
+| `OPENAI_MODEL`   | `glm-4.7-flash` *(free)*, `glm-4.6`, `glm-5.3-flash`, ... |
+
+No code changes needed — streaming, memory, moods and the UI keep working.
+Z.ai's `glm-4.7-flash` and `glm-4.5-flash` models are **free**, so Luiz AI can
+run at zero AI cost. Check `/healthz` — it reports the active `provider`.
 
 ## Deploy to Render
 

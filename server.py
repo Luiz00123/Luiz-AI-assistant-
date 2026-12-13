@@ -29,11 +29,25 @@ log = logging.getLogger("luiz-ai")
 app = Flask(__name__, static_folder=None)
 
 MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+BASE_URL = os.getenv("OPENAI_BASE_URL") or os.getenv("ZAI_BASE_URL") or None
 HISTORY_LIMIT = int(os.getenv("HISTORY_LIMIT", "20"))
 RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "30"))
 MAX_MESSAGE_CHARS = int(os.getenv("MAX_MESSAGE_CHARS", "4000"))
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"), base_url=BASE_URL)
+
+
+def _provider(base_url: str | None = None) -> str:
+    """Human-readable provider name derived from the base URL."""
+    url = base_url if base_url is not None else BASE_URL
+    if not url:
+        return "openai"
+    host = url.split("//", 1)[-1].split("/", 1)[0]
+    if "z.ai" in host or "zhipu" in host:
+        return "z.ai"
+    if "openai" in host:
+        return "openai"
+    return host
 
 _sessions: dict[str, list[dict]] = {}
 _rate: dict[str, list[float]] = {}
@@ -111,7 +125,7 @@ def home():
 
 @app.get("/healthz")
 def healthz():
-    return jsonify({"status": "ok", "model": MODEL, "sessions": len(_sessions)})
+    return jsonify({"status": "ok", "model": MODEL, "provider": _provider(), "sessions": len(_sessions)})
 
 
 @app.post("/chat")
@@ -176,7 +190,12 @@ def reset():
 
 @app.get("/config")
 def config():
-    return jsonify({"model": MODEL, "default_mood": DEFAULT_MOOD, "moods": list(VALID_MOODS)})
+    return jsonify({
+        "model": MODEL,
+        "provider": _provider(),
+        "default_mood": DEFAULT_MOOD,
+        "moods": list(VALID_MOODS),
+    })
 
 
 if __name__ == "__main__":

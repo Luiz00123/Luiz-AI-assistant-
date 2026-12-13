@@ -57,6 +57,15 @@ def test_config_lists_moods(api):
     body = res.get_json()
     assert "friendly" in body["moods"]
     assert "savage" in body["moods"]
+    assert "provider" in body
+
+
+def test_provider_detection():
+    assert server._provider(None) == "openai"
+    assert server._provider("https://api.openai.com/v1/") == "openai"
+    assert server._provider("https://api.z.ai/api/paas/v4/") == "z.ai"
+    assert server._provider("https://open.bigmodel.cn/api/paas/v4/") == "z.ai"
+    assert server._provider("https://some-proxy.example.com/v1") == "some-proxy.example.com"
 
 
 def test_chat_requires_json(api):
