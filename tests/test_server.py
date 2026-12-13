@@ -133,6 +133,14 @@ def test_mood_changes_system_prompt(api, monkeypatch):
     assert "SAVAGE" in calls[0]["messages"][0]["content"]
 
 
+def test_system_prompt_names_the_owner(api, monkeypatch):
+    calls = mock_ask(monkeypatch)
+    api.post("/chat", json={"message": "who's your owner?"})
+    prompt = calls[0]["messages"][0]["content"]
+    assert "Luiz Vad" in prompt
+    assert "NEVER deny" in prompt
+
+
 def test_invalid_mood_falls_back(api, monkeypatch):
     calls = mock_ask(monkeypatch)
     api.post("/chat", json={"message": "hey", "mood": "chaotic-evil"})
