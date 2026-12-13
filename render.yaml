@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: luiz-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -w 2 --timeout 120 -b 0.0.0.0:$PORT server:app
+    healthCheckPath: /healthz
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4o-mini
+      - key: LUIZ_MOOD
+        value: friendly
+      - key: HISTORY_LIMIT
+        value: "20"
+      - key: RATE_LIMIT_PER_MIN
+        value: "30"
+      - key: PYTHON_VERSION
+        value: "3.12.6"

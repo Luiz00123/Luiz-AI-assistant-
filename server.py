@@ -1,35 +1,183 @@
-from flask import Flask, request, jsonify
-from openai import OpenAI
+"""Luiz AI 🧸 — Flask backend with streaming, conversation memory and personas.
+
+Endpoints
+---------
+GET  /              serve the chat UI (index.html)
+GET  /healthz       health check for uptime monitors
+POST /chat          one-shot chat: JSON in, JSON out
+POST /chat/stream   Server-Sent Events streaming chat
+POST /reset         clear a session's conversation memory
+"""
+
+from __future__ import annotations
+
+import json
+import logging
 import os
+import time
+import uuid
+from collections.abc import Iterator
 
-app = Flask(__name__)
+from flask import Flask, Response, jsonify, request, send_from_directory, stream_with_context
+from openai import OpenAI
 
-client = OpenAI(
-    api_key=os.getenv("OPENAI_API_KEY")
-)
+from prompts import DEFAULT_MOOD, VALID_MOODS, get_system_prompt
 
-@app.route("/")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+log = logging.getLogger("luiz-ai")
+
+app = Flask(__name__, static_folder=None)
+
+MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+HISTORY_LIMIT = int(os.getenv("HISTORY_LIMIT", "20"))
+RATE_LIMIT_PER_MIN = int(os.getenv("RATE_LIMIT_PER_MIN", "30"))
+MAX_MESSAGE_CHARS = int(os.getenv("MAX_MESSAGE_CHARS", "4000"))
+
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+_sessions: dict[str, list[dict]] = {}
+_rate: dict[str, list[float]] = {}
+
+
+# ---------------------------------------------------------------------------
+# helpers
+# ---------------------------------------------------------------------------
+def _rate_limited(ip: str) -> bool:
+    now = time.time()
+    window = [t for t in _rate.get(ip, []) if now - t < 60]
+    _rate[ip] = window
+    if len(window) >= RATE_LIMIT_PER_MIN:
+        return True
+    window.append(now)
+    return False
+
+
+def _session_id() -> str:
+    return request.headers.get("X-Session-Id") or (request.get_json(silent=True) or {}).get(
+        "session_id"
+    ) or uuid.uuid4().hex
+
+
+def _build_messages(session_id: str, text: str) -> list[dict]:
+    history = _sessions.setdefault(session_id, [])
+    history.append({"role": "user", "content": text})
+    trimmed = history[-HISTORY_LIMIT:]
+    _sessions[session_id] = trimmed
+    return [{"role": "system", "content": get_system_prompt(_mood())}] + trimmed
+
+
+def _mood() -> str | None:
+    return (request.get_json(silent=True) or {}).get("mood") or request.args.get("mood")
+
+
+def _remember(session_id: str, reply: str) -> None:
+    history = _sessions.setdefault(session_id, [])
+    history.append({"role": "assistant", "content": reply})
+    _sessions[session_id] = history[-HISTORY_LIMIT:]
+
+
+def _ask(messages: list[dict]) -> str:
+    res = client.chat.completions.create(model=MODEL, messages=messages)
+    return res.choices[0].message.content or ""
+
+
+def _stream(messages: list[dict]) -> Iterator[str]:
+    return client.chat.completions.create(model=MODEL, messages=messages, stream=True)
+
+
+def _validated_message() -> tuple[str | None, str | None]:
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None, "expected a JSON body: {\"message\": \"...\"}"
+    text = str(data.get("message") or "").strip()
+    if not text:
+        return None, "message must not be empty"
+    if len(text) > MAX_MESSAGE_CHARS:
+        return None, f"message too long (max {MAX_MESSAGE_CHARS} characters)"
+    return text, None
+
+
+def _sse(payload: dict) -> str:
+    return f"data: {json.dumps(payload)}\n\n"
+
+
+# ---------------------------------------------------------------------------
+# routes
+# ---------------------------------------------------------------------------
+@app.get("/")
 def home():
-    return "Luiz AI 🧸 is running!"
+    return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "index.html")
 
-def brain(text):
-    try:
-        res = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[
-                {"role": "system", "content": "You are Luiz AI 🧸 funny Swahili-English assistant."},
-                {"role": "user", "content": text}
-            ]
-        )
-        return res.choices[0].message.content
-    except Exception as e:
-        return "😅 It's for testing, I'm not a utility AI"
 
-@app.route("/chat", methods=["POST"])
+@app.get("/healthz")
+def healthz():
+    return jsonify({"status": "ok", "model": MODEL, "sessions": len(_sessions)})
+
+
+@app.post("/chat")
 def chat():
-    data = request.get_json()
-    msg = data.get("message", "")
-    return jsonify({"reply": brain(msg)})
+    client_ip = request.remote_addr or "unknown"
+    if _rate_limited(client_ip):
+        return jsonify({"error": "too many requests — slow down 🐢"}), 429
+    text, error = _validated_message()
+    if error:
+        return jsonify({"error": error}), 400
+    session_id = _session_id()
+    try:
+        reply = _ask(_build_messages(session_id, text))
+    except Exception:
+        log.exception("openai request failed")
+        return jsonify({"error": "Luiz AI's brain hiccuped — try again in a moment 🧸"}), 502
+    _remember(session_id, reply)
+    return jsonify({"reply": reply, "session_id": session_id})
+
+
+@app.post("/chat/stream")
+def chat_stream():
+    client_ip = request.remote_addr or "unknown"
+    if _rate_limited(client_ip):
+        return jsonify({"error": "too many requests — slow down 🐢"}), 429
+    text, error = _validated_message()
+    if error:
+        return jsonify({"error": error}), 400
+    session_id = _session_id()
+    mood = _mood()
+    messages = _build_messages(session_id, text)
+
+    def generate():
+        collected: list[str] = []
+        try:
+            stream = _stream(messages)
+            for chunk in stream:
+                delta = chunk.choices[0].delta.content if chunk.choices else None
+                if delta:
+                    collected.append(delta)
+                    yield _sse({"delta": delta})
+            _remember(session_id, "".join(collected))
+            yield _sse({"session_id": session_id, "mood": mood or DEFAULT_MOOD})
+            yield "data: [DONE]\n\n"
+        except Exception:
+            log.exception("streaming request failed")
+            yield _sse({"error": "Luiz AI's brain hiccuped mid-sentence 🧸"})
+            yield "data: [DONE]\n\n"
+
+    return Response(stream_with_context(generate()), mimetype="text/event-stream")
+
+
+@app.post("/reset")
+def reset():
+    data = request.get_json(silent=True) or {}
+    session_id = data.get("session_id")
+    if not session_id:
+        return jsonify({"error": "session_id required"}), 400
+    _sessions.pop(str(session_id), None)
+    return jsonify({"status": "memory wiped 🧽", "session_id": session_id})
+
+
+@app.get("/config")
+def config():
+    return jsonify({"model": MODEL, "default_mood": DEFAULT_MOOD, "moods": list(VALID_MOODS)})
+
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
