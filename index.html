@@ -2,66 +2,111 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0b1120">
 <title>Luiz AI 🧸</title>
 <style>
 :root{
-  --bg:#0b1120; --panel:#111827; --panel2:#1e293b; --line:#273549;
-  --user:#2563eb; --text:#e5e7eb; --muted:#94a3b8; --accent:#38bdf8;
+  --bg:#0b1120; --panel:#101828; --panel2:#1b2537; --line:#2a3a52;
+  --user:#2563eb; --text:#eef2f7; --muted:#8ea0b8; --accent:#38bdf8;
+  --ok:#22c55e;
 }
-*{box-sizing:border-box}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
 body{
-  margin:0;height:100vh;display:flex;justify-content:center;
-  background:radial-gradient(1200px 600px at 50% -10%,#1e293b,var(--bg));
-  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:var(--text);
+  margin:0;display:flex;justify-content:center;
+  background:var(--bg);
+  font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color:var(--text);
 }
-.chatbox{width:100%;max-width:800px;display:flex;flex-direction:column;height:100vh}
+.chatbox{width:100%;max-width:760px;display:flex;flex-direction:column;height:100dvh}
+
+/* ---------- header ---------- */
 .header{
-  display:flex;align-items:center;gap:12px;padding:14px 20px;
-  background:var(--panel);border-bottom:1px solid var(--line);
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);
+  position:sticky;top:0;z-index:5;
 }
 .avatar{
-  width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;
-  font-size:22px;background:linear-gradient(135deg,#2563eb,#7c3aed);
+  width:38px;height:38px;flex:none;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+  background:linear-gradient(135deg,#2563eb,#7c3aed);
 }
-.title{font-weight:700;font-size:18px}
-.subtitle{font-size:12px;color:var(--accent)}
-.subtitle .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#22c55e;margin-right:5px}
+.hname{font-weight:700;font-size:15px;line-height:1.2}
+.hstatus{font-size:11px;color:var(--muted)}
+.hstatus .dot{
+  display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:var(--ok);margin-right:4px;
+}
+.hstatus #moodLabel{color:var(--accent)}
 .spacer{flex:1}
-.moods{display:flex;gap:6px}
-.mood{
-  padding:6px 10px;border-radius:20px;border:1px solid var(--line);background:var(--panel2);
-  color:var(--muted);font-size:12px;cursor:pointer;transition:.2s;
+.iconbtn{
+  flex:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--muted);font-size:15px;
+  display:flex;align-items:center;justify-content:center;cursor:pointer;
 }
-.mood.active{background:var(--user);color:#fff;border-color:var(--user)}
-#chat{flex:1;overflow-y:auto;padding:20px;scroll-behavior:smooth}
+.iconbtn:active{background:var(--user);color:#fff}
+
+/* ---------- mood chips ---------- */
+.moodbar{
+  display:flex;gap:8px;padding:8px 14px;overflow-x:auto;
+  background:var(--panel);border-bottom:1px solid var(--line);
+  scrollbar-width:none;
+}
+.moodbar::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;padding:7px 13px;border-radius:999px;border:1px solid var(--line);
+  background:var(--panel2);color:var(--muted);font-size:13px;cursor:pointer;
+  transition:.15s;white-space:nowrap;
+}
+.chip.active{background:var(--user);color:#fff;border-color:var(--user)}
+
+/* ---------- chat ---------- */
+#chat{flex:1;overflow-y:auto;padding:14px;overscroll-behavior:contain}
+.row{display:flex;gap:8px;margin:10px 0;align-items:flex-end}
+.row.user{justify-content:flex-end}
+.bavatar{
+  width:28px;height:28px;flex:none;border-radius:50%;font-size:14px;
+  background:linear-gradient(135deg,#2563eb,#7c3aed);
+  display:flex;align-items:center;justify-content:center;
+}
 .msg{
-  margin:10px 0;padding:12px 16px;border-radius:18px;max-width:78%;
-  line-height:1.5;white-space:pre-wrap;word-wrap:break-word;
-  animation:fade .25s ease;font-size:15px;
+  padding:10px 14px;border-radius:16px;max-width:82%;
+  line-height:1.55;font-size:15px;white-space:pre-wrap;word-wrap:break-word;
+  animation:pop .2s ease;
 }
-@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.user{background:var(--user);margin-left:auto;border-bottom-right-radius:6px}
-.bot{background:var(--panel2);border-bottom-left-radius:6px}
-.typing{display:flex;gap:5px;padding:16px}
-.typing span{width:8px;height:8px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
-.typing span:nth-child(2){animation-delay:.2s}
-.typing span:nth-child(3){animation-delay:.4s}
+@keyframes pop{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
+.row.user .msg{background:var(--user);border-bottom-right-radius:5px}
+.row.bot .msg{background:var(--panel2);border-bottom-left-radius:5px}
+.welcome{color:var(--muted)}
+.typing{display:flex;gap:5px;padding:14px 16px}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s}
+.typing span:nth-child(3){animation-delay:.3s}
 @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
-.inputArea{display:flex;gap:10px;padding:14px;background:var(--panel);border-top:1px solid var(--line)}
-input{
-  flex:1;padding:14px 16px;border:1px solid var(--line);border-radius:14px;
-  font-size:15px;outline:none;background:var(--bg);color:var(--text);
+
+/* ---------- input ---------- */
+.inputArea{
+  display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  background:var(--panel);border-top:1px solid var(--line);
 }
-input:focus{border-color:var(--accent)}
-button{
-  padding:12px 20px;border:none;border-radius:14px;background:var(--user);
-  color:#fff;font-size:15px;cursor:pointer;transition:.2s;
+#input{
+  flex:1;padding:13px 16px;border:1px solid var(--line);border-radius:999px;
+  font-size:16px;outline:none;background:var(--panel2);color:var(--text);
 }
-button:hover{filter:brightness(1.15)}
-button:disabled{opacity:.5;cursor:not-allowed}
-.tool{background:none;border:none;color:var(--muted);font-size:12px;padding:6px 10px}
-.tool:hover{color:var(--text);filter:none}
+#input:focus{border-color:var(--accent)}
+#sendBtn{
+  flex:none;width:46px;height:46px;border:none;border-radius:50%;
+  background:var(--user);color:#fff;font-size:17px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:.15s;
+}
+#sendBtn:active{transform:scale(.92)}
+#sendBtn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+@media (min-width:600px){
+  #chat{padding:20px}
+  .msg{font-size:15.5px}
+}
 </style>
 </head>
 <body>
@@ -69,17 +114,20 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="header">
     <div class="avatar">🧸</div>
     <div>
-      <div class="title">Luiz AI</div>
-      <div class="subtitle"><span class="dot"></span>online — <span id="moodLabel">friendly</span></div>
+      <div class="hname">Luiz AI</div>
+      <div class="hstatus"><span class="dot"></span>online · <span id="moodLabel">friendly</span></div>
     </div>
     <div class="spacer"></div>
-    <div class="moods" id="moods"></div>
-    <button class="tool" id="clearBtn" title="Clear chat">🧽 Clear</button>
+    <button class="iconbtn" id="clearBtn" title="Clear chat">🧽</button>
   </div>
+
+  <div class="moodbar" id="moodbar"></div>
+
   <div id="chat"></div>
+
   <div class="inputArea">
-    <input id="input" type="text" placeholder="Andika hapa... (Kiswahili or English)" autocomplete="off">
-    <button id="sendBtn">Send</button>
+    <input id="input" type="text" placeholder="Andika hapa..." autocomplete="off" enterkeyhint="send">
+    <button id="sendBtn" title="Send">➤</button>
   </div>
 </div>
 
@@ -87,7 +135,6 @@ button:disabled{opacity:.5;cursor:not-allowed}
 const chat = document.getElementById('chat');
 const input = document.getElementById('input');
 const sendBtn = document.getElementById('sendBtn');
-const moodsEl = document.getElementById('moods');
 const moodLabel = document.getElementById('moodLabel');
 
 const MOODS = [
@@ -95,39 +142,59 @@ const MOODS = [
   {id:'savage', label:'😈 Savage'},
   {id:'professional', label:'🤵 Pro'},
 ];
+const MOOD_EMOJI = {friendly:'🧸', savage:'😈', professional:'🤵'};
+const MOOD_NAME = {friendly:'Friendly', savage:'Savage', professional:'Pro'};
+
 let mood = localStorage.getItem('luiz_mood') || 'friendly';
+if (!MOOD_EMOJI[mood]) mood = 'friendly';
 let sessionId = localStorage.getItem('luiz_session');
 if (!sessionId) {
-  sessionId = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random()).replaceAll('-', '');
+  sessionId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replaceAll('-', '');
   localStorage.setItem('luiz_session', sessionId);
 }
 
-MOODS.forEach(m => {
-  const b = document.createElement('button');
-  b.className = 'mood' + (m.id === mood ? ' active' : '');
-  b.textContent = m.label;
-  b.onclick = () => {
-    mood = m.id;
-    localStorage.setItem('luiz_mood', mood);
-    document.querySelectorAll('.mood').forEach(x => x.classList.remove('active'));
-    b.classList.add('active');
-    moodLabel.textContent = mood;
-    addMsg('bot', moodEmoji(mood) + ' ' + moodName(mood) + ' mode imewashwa!');
-  };
-  moodsEl.appendChild(b);
-});
-moodLabel.textContent = mood;
-const moodEmoji = m => ({friendly:'🧸', savage:'😈', professional:'🤵'}[m] || '🧸');
-const moodName = m => ({friendly:'Friendly', savage:'Savage', professional:'Pro'}[m] || m);
-
-function addMsg(cls, text){
-  const div = document.createElement('div');
-  div.className = 'msg ' + cls;
-  div.textContent = text;
-  chat.appendChild(div);
-  chat.scrollTop = chat.scrollHeight;
-  return div;
+/* mood chips */
+const moodbar = document.getElementById('moodbar');
+function renderMoods(){
+  moodbar.innerHTML = '';
+  MOODS.forEach(m => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (m.id === mood ? ' active' : '');
+    b.textContent = m.label;
+    b.onclick = () => {
+      if (mood === m.id) return;
+      mood = m.id;
+      localStorage.setItem('luiz_mood', mood);
+      moodLabel.textContent = mood;
+      renderMoods();
+      addBotMsg(MOOD_EMOJI[mood] + ' ' + MOOD_NAME[mood] + ' mode imewashwa!');
+    };
+    moodbar.appendChild(b);
+  });
 }
+moodLabel.textContent = mood;
+renderMoods();
+
+/* messages */
+function bubble(cls, text){
+  const row = document.createElement('div');
+  row.className = 'row ' + cls;
+  if (cls === 'bot') {
+    const av = document.createElement('div');
+    av.className = 'bavatar';
+    av.textContent = '🧸';
+    row.appendChild(av);
+  }
+  const m = document.createElement('div');
+  m.className = 'msg' + (text ? '' : ' welcome');
+  m.textContent = text || '';
+  row.appendChild(m);
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+  return m;
+}
+const addBotMsg = t => bubble('bot', t);
+const addUserMsg = t => bubble('user', t);
 
 function setBusy(b){
   sendBtn.disabled = b;
@@ -135,41 +202,44 @@ function setBusy(b){
 }
 
 function remember(role, text){
-  const history = JSON.parse(localStorage.getItem('luiz_history') || '[]');
-  history.push({role, text});
-  localStorage.setItem('luiz_history', JSON.stringify(history.slice(-50)));
+  try {
+    const h = JSON.parse(localStorage.getItem('luiz_history') || '[]');
+    h.push({role, text});
+    localStorage.setItem('luiz_history', JSON.stringify(h.slice(-50)));
+  } catch (e) {}
 }
 
 async function send(){
   const text = input.value.trim();
-  if (!text) return;
+  if (!text || sendBtn.disabled) return;
   input.value = '';
-  addMsg('user', text);
+  addUserMsg(text);
   remember('user', text);
   setBusy(true);
 
   const typing = document.createElement('div');
-  typing.className = 'msg bot typing';
-  typing.innerHTML = '<span></span><span></span><span></span>';
+  typing.className = 'row bot';
+  typing.innerHTML = '<div class="bavatar">🧸</div><div class="msg typing"><span></span><span></span><span></span></div>';
   chat.appendChild(typing);
   chat.scrollTop = chat.scrollHeight;
 
-  const bubble = document.createElement('div');
-  bubble.className = 'msg bot';
-  chat.appendChild(bubble);
-  chat.scrollTop = chat.scrollHeight;
-
   let botText = '';
+  const streamBubble = bubble('bot', '');
+  streamBubble.closest('.row').style.display = 'none';
+
   try {
     const res = await fetch('/chat/stream', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json', 'X-Session-Id': sessionId},
-      body: JSON.stringify({message: text, mood})
+      method:'POST',
+      headers:{'Content-Type':'application/json', 'X-Session-Id':sessionId},
+      body:JSON.stringify({message:text, mood})
     });
-    if (!res.ok) {
+    if (!res.ok || !res.body) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || ('HTTP ' + res.status));
     }
+    typing.remove();
+    streamBubble.closest('.row').style.display = 'flex';
+
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
@@ -188,44 +258,51 @@ async function send(){
           if (data.error) throw new Error(data.error);
           if (data.delta) {
             botText += data.delta;
-            bubble.textContent = botText;
+            streamBubble.textContent = botText;
             chat.scrollTop = chat.scrollHeight;
           }
           if (data.session_id) {
             sessionId = data.session_id;
             localStorage.setItem('luiz_session', sessionId);
           }
-        } catch (e) { if (e.message) throw e; }
+        } catch (e) { if (e instanceof SyntaxError) continue; throw e; }
       }
     }
-    if (!botText) bubble.textContent = '(sahani tupu — jaribu tena 🧸)';
+    if (!botText) streamBubble.textContent = '🧸 (nimekimya kimya — jaribu tena)';
     remember('bot', botText);
   } catch (e) {
-    bubble.textContent = '😅 ' + e.message;
-  } finally {
     typing.remove();
+    streamBubble.closest('.row').style.display = 'flex';
+    streamBubble.textContent = '😅 ' + e.message;
+  } finally {
     setBusy(false);
     input.focus();
   }
 }
 
 sendBtn.onclick = send;
-input.addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+
 document.getElementById('clearBtn').onclick = () => {
   localStorage.removeItem('luiz_history');
   chat.innerHTML = '';
   fetch('/reset', {
     method:'POST',
     headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({session_id: sessionId})
-  });
-  addMsg('bot', '🧽 Kumbukumbu zimefutwa! Tunaanza upya.');
+    body:JSON.stringify({session_id:sessionId})
+  }).catch(() => {});
+  addBotMsg('🧽 Kumbukumbu zimefutwa! Tunaanza upya.');
 };
 
-JSON.parse(localStorage.getItem('luiz_history') || '[]')
-  .forEach(m => addMsg(m.role === 'user' ? 'user' : 'bot', m.text));
-if (!chat.children.length) {
-  addMsg('bot', 'Habari! Mimi ni Luiz AI 🧸 — uliza kitu, ama ubadilishe mood kwanza 😈');
+/* restore history */
+let restored = [];
+try { restored = JSON.parse(localStorage.getItem('luiz_history') || '[]'); } catch (e) {}
+if (restored.length) {
+  restored.forEach(m => (m.role === 'user' ? addUserMsg : addBotMsg)(m.text));
+} else {
+  bubble('bot', '').classList.add('welcome');
+  document.querySelector('.msg.welcome').textContent =
+    'Habari! Mimi ni Luiz AI 🧸 — uliza chochote, Kiswahili au English.\nUkisoma hii, badilisha mood 😈 upate pilipili!';
 }
 input.focus();
 </script>
