@@ -47,8 +47,17 @@ body{
 .bavatar svg,.bavatar img{width:100%;height:100%}
 .msg{
   padding:10px 14px;border-radius:16px;max-width:82%;
-  line-height:1.55;font-size:15px;white-space:pre-wrap;word-wrap:break-word;
+  line-height:1.55;font-size:15px;word-wrap:break-word;
   animation:pop .2s ease;
+}
+.msg p{margin:6px 0}
+.msg p:first-child{margin-top:0}
+.msg p:last-child{margin-bottom:0}
+.msg ul,.msg ol{margin:6px 0;padding-left:20px}
+.msg li{margin:3px 0}
+.msg code{
+  background:rgba(255,255,255,.09);border-radius:6px;
+  padding:1px 6px;font-size:13.5px;font-family:ui-monospace,monospace;
 }
 @keyframes pop{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
 .row.user .msg{background:var(--user);border-bottom-right-radius:5px}
@@ -272,6 +281,35 @@ moodLabel.textContent = moodName(mood);
 renderMoods();
 
 /* messages */
+function escHtml(s){
+  return s.replace(/[&<>"']/g, c => (
+    {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+  ));
+}
+function inlineMd(s){
+  return s
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>');
+}
+function mdRender(raw){
+  const lines = escHtml(raw).split('\n');
+  let out = '', inList = null;
+  for (const line of lines) {
+    const bullet = line.match(/^\s*[\*\-]\s+(.*)/);
+    const num = line.match(/^\s*\d+[\.\)]\s+(.*)/);
+    const tag = bullet ? 'ul' : (num ? 'ol' : null);
+    if (tag) {
+      if (inList !== tag) { if (inList) out += '</' + inList + '>'; out += '<' + tag + '>'; inList = tag; }
+      out += '<li>' + inlineMd((bullet || num)[1]) + '</li>';
+    } else {
+      if (inList) { out += '</' + inList + '>'; inList = null; }
+      out += line.trim() === '' ? '' : '<p>' + inlineMd(line) + '</p>';
+    }
+  }
+  if (inList) out += '</' + inList + '>';
+  return out || '<p></p>';
+}
 function bubble(cls, text){
   const row = document.createElement('div');
   row.className = 'row ' + cls;
@@ -283,7 +321,7 @@ function bubble(cls, text){
   }
   const m = document.createElement('div');
   m.className = 'msg';
-  m.textContent = text || '';
+  if (text) m.innerHTML = mdRender(text);
   row.appendChild(m);
   chat.appendChild(row);
   chat.scrollTop = chat.scrollHeight;
@@ -355,7 +393,7 @@ async function send(){
           if (data.error) throw new Error(data.error);
           if (data.delta) {
             botText += data.delta;
-            streamBubble.textContent = botText;
+            streamBubble.innerHTML = mdRender(botText);
             chat.scrollTop = chat.scrollHeight;
           }
           if (data.session_id) {
@@ -365,12 +403,12 @@ async function send(){
         } catch (e) { if (e instanceof SyntaxError) continue; throw e; }
       }
     }
-    if (!botText) streamBubble.textContent = '🧸 (nimekimya — jaribu tena)';
+    if (!botText) streamBubble.innerHTML = mdRender('🧸 (nimekimya — jaribu tena)');
     remember('bot', botText);
   } catch (e) {
     typing.remove();
     streamBubble.closest('.row').style.display = 'flex';
-    streamBubble.textContent = '😅 ' + e.message;
+    streamBubble.innerHTML = mdRender('😅 ' + e.message);
   } finally {
     setBusy(false);
     input.focus();
