@@ -9,6 +9,9 @@ services:
     envVars:
       - key: OPENAI_API_KEY
         sync: false
+      # To use Z.ai instead of OpenAI, set these two in the Render dashboard:
+      #   OPENAI_BASE_URL = https://api.z.ai/api/paas/v4/
+      #   OPENAI_MODEL    = glm-4.7-flash  (free) or glm-4.6
       - key: OPENAI_MODEL
         value: gpt-4o-mini
       - key: LUIZ_MOOD
