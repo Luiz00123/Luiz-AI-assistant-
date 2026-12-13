@@ -41,6 +41,9 @@ def test_home_serves_ui(api):
     res = api.get("/")
     assert res.status_code == 200
     assert b"Luiz AI" in res.data
+    assert b"chat/stream" in res.data
+    assert b"Mwenye Nyumbani" in res.data
+    assert b"micBtn" in res.data
 
 
 def test_healthz(api):
