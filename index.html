@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sw">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -9,7 +9,7 @@
 :root{
   --bg:#0b1120; --panel:#101828; --panel2:#1b2537; --line:#2a3a52;
   --user:#2563eb; --text:#eef2f7; --muted:#8ea0b8; --accent:#38bdf8;
-  --ok:#22c55e;
+  --ok:#22c55e; --gold:#f59e0b;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
@@ -19,26 +19,18 @@ body{
   font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
   color:var(--text);
 }
-.chatbox{width:100%;max-width:760px;display:flex;flex-direction:column;height:100dvh}
+.chatbox{width:100%;max-width:760px;display:flex;flex-direction:column;height:100dvh;position:relative}
 
 /* ---------- header ---------- */
 .header{
   display:flex;align-items:center;gap:10px;
   padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);
-  position:sticky;top:0;z-index:5;
 }
-.avatar{
-  width:38px;height:38px;flex:none;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;font-size:20px;
-  background:linear-gradient(135deg,#2563eb,#7c3aed);
-}
+.avatar{width:40px;height:40px;flex:none;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#2563eb,#7c3aed)}
+.avatar svg,.avatar img{width:100%;height:100%;display:block}
 .hname{font-weight:700;font-size:15px;line-height:1.2}
 .hstatus{font-size:11px;color:var(--muted)}
-.hstatus .dot{
-  display:inline-block;width:7px;height:7px;border-radius:50%;
-  background:var(--ok);margin-right:4px;
-}
-.hstatus #moodLabel{color:var(--accent)}
+.hstatus .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:4px}
 .spacer{flex:1}
 .iconbtn{
   flex:none;width:34px;height:34px;border-radius:10px;border:1px solid var(--line);
@@ -47,29 +39,12 @@ body{
 }
 .iconbtn:active{background:var(--user);color:#fff}
 
-/* ---------- mood chips ---------- */
-.moodbar{
-  display:flex;gap:8px;padding:8px 14px;overflow-x:auto;
-  background:var(--panel);border-bottom:1px solid var(--line);
-  scrollbar-width:none;
-}
-.moodbar::-webkit-scrollbar{display:none}
-.chip{
-  flex:none;padding:7px 13px;border-radius:999px;border:1px solid var(--line);
-  background:var(--panel2);color:var(--muted);font-size:13px;cursor:pointer;
-  transition:.15s;white-space:nowrap;
-}
-.chip.active{background:var(--user);color:#fff;border-color:var(--user)}
-
 /* ---------- chat ---------- */
 #chat{flex:1;overflow-y:auto;padding:14px;overscroll-behavior:contain}
 .row{display:flex;gap:8px;margin:10px 0;align-items:flex-end}
 .row.user{justify-content:flex-end}
-.bavatar{
-  width:28px;height:28px;flex:none;border-radius:50%;font-size:14px;
-  background:linear-gradient(135deg,#2563eb,#7c3aed);
-  display:flex;align-items:center;justify-content:center;
-}
+.bavatar{width:28px;height:28px;flex:none;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#2563eb,#7c3aed)}
+.bavatar svg,.bavatar img{width:100%;height:100%}
 .msg{
   padding:10px 14px;border-radius:16px;max-width:82%;
   line-height:1.55;font-size:15px;white-space:pre-wrap;word-wrap:break-word;
@@ -78,7 +53,6 @@ body{
 @keyframes pop{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
 .row.user .msg{background:var(--user);border-bottom-right-radius:5px}
 .row.bot .msg{background:var(--panel2);border-bottom-left-radius:5px}
-.welcome{color:var(--muted)}
 .typing{display:flex;gap:5px;padding:14px 16px}
 .typing span{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}
 .typing span:nth-child(2){animation-delay:.15s}
@@ -87,47 +61,160 @@ body{
 
 /* ---------- input ---------- */
 .inputArea{
-  display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  display:flex;gap:8px;align-items:center;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));
   background:var(--panel);border-top:1px solid var(--line);
 }
 #input{
   flex:1;padding:13px 16px;border:1px solid var(--line);border-radius:999px;
-  font-size:16px;outline:none;background:var(--panel2);color:var(--text);
+  font-size:16px;outline:none;background:var(--panel2);color:var(--text);min-width:0;
 }
 #input:focus{border-color:var(--accent)}
-#sendBtn{
+.roundbtn{
   flex:none;width:46px;height:46px;border:none;border-radius:50%;
   background:var(--user);color:#fff;font-size:17px;cursor:pointer;
   display:flex;align-items:center;justify-content:center;transition:.15s;
 }
-#sendBtn:active{transform:scale(.92)}
-#sendBtn:disabled{opacity:.45;cursor:not-allowed;transform:none}
-
-@media (min-width:600px){
-  #chat{padding:20px}
-  .msg{font-size:15.5px}
+.roundbtn:active{transform:scale(.92)}
+.roundbtn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+#micBtn{background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
+#micBtn.listening{
+  background:#dc2626;color:#fff;border-color:#dc2626;
+  animation:pulse 1.2s infinite;
 }
+@keyframes pulse{
+  0%{box-shadow:0 0 0 0 rgba(220,38,38,.5)}
+  70%{box-shadow:0 0 0 12px rgba(220,38,38,0)}
+  100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}
+}
+
+/* ---------- bottom sheet (tab) ---------- */
+.sheetback{
+  position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:8;
+  opacity:0;pointer-events:none;transition:.2s;
+}
+.sheet{
+  position:absolute;left:0;right:0;bottom:0;z-index:9;
+  background:var(--panel);border-top:1px solid var(--line);
+  border-radius:20px 20px 0 0;padding:8px 18px calc(18px + env(safe-area-inset-bottom));
+  transform:translateY(105%);transition:transform .25s ease;
+  max-height:80%;overflow-y:auto;
+}
+.open .sheetback{opacity:1;pointer-events:auto}
+.open .sheet{transform:translateY(0)}
+.grab{width:42px;height:4px;border-radius:4px;background:var(--line);margin:6px auto 14px}
+.sheet h3{margin:14px 0 6px;font-size:15px}
+.sheet p{margin:4px 0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.owner{
+  display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;
+  background:var(--panel2);border:1px solid var(--line);
+}
+.owner .big{
+  width:52px;height:52px;border-radius:16px;overflow:hidden;flex:none;
+  background:linear-gradient(135deg,#7c3aed,#2563eb);
+}
+.owner .big svg{width:100%;height:100%}
+.owner b{font-size:15px}
+.owner small{color:var(--muted);display:block;font-size:12px;margin-top:2px}
+.moodlist{display:flex;flex-direction:column;gap:8px}
+.moodcard{
+  display:flex;gap:12px;align-items:center;padding:12px;border-radius:14px;
+  border:1px solid var(--line);background:var(--panel2);cursor:pointer;transition:.15s;
+  text-align:left;color:var(--text);width:100%;font-family:inherit;
+}
+.moodcard.active{border-color:var(--user);background:linear-gradient(135deg,rgba(37,99,235,.18),rgba(124,58,237,.12))}
+.moodcard .memoji{
+  width:40px;height:40px;flex:none;border-radius:12px;font-size:20px;
+  display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);
+}
+.moodcard b{font-size:14px;display:block}
+.moodcard small{color:var(--muted);font-size:12px;line-height:1.4;display:block;margin-top:2px}
+.danger{
+  width:100%;margin-top:14px;padding:12px;border-radius:12px;border:1px solid #7f1d1d;
+  background:rgba(220,38,38,.12);color:#fca5a5;font-size:14px;cursor:pointer;font-family:inherit;
+}
+.danger:active{background:rgba(220,38,38,.25)}
 </style>
 </head>
 <body>
+
+<!-- bear avatar (vector) -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <radialGradient id="furG" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#c98d5a"/>
+      <stop offset="55%" stop-color="#a06a3b"/>
+      <stop offset="100%" stop-color="#6e4522"/>
+    </radialGradient>
+    <radialGradient id="muzG" cx="50%" cy="35%" r="75%">
+      <stop offset="0%" stop-color="#f3d9b1"/>
+      <stop offset="100%" stop-color="#d9b184"/>
+    </radialGradient>
+    <linearGradient id="bgG" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <symbol id="bear" viewBox="0 0 100 100">
+    <rect width="100" height="100" fill="url(#bgG)"/>
+    <circle cx="30" cy="26" r="12" fill="url(#furG)"/>
+    <circle cx="70" cy="26" r="12" fill="url(#furG)"/>
+    <circle cx="30" cy="26" r="5.5" fill="#d9b184"/>
+    <circle cx="70" cy="26" r="5.5" fill="#d9b184"/>
+    <circle cx="50" cy="52" r="30" fill="url(#furG)"/>
+    <ellipse cx="50" cy="62" rx="17" ry="13" fill="url(#muzG)"/>
+    <ellipse cx="50" cy="53" rx="7" ry="5" fill="#3b2412"/>
+    <path d="M50 58 q-5 6 -10 3 M50 58 q5 6 10 3" stroke="#3b2412" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <circle cx="39" cy="46" r="3.6" fill="#2b1a0d"/>
+    <circle cx="61" cy="46" r="3.6" fill="#2b1a0d"/>
+    <circle cx="40.3" cy="44.7" r="1.2" fill="#fff"/>
+    <circle cx="62.3" cy="44.7" r="1.2" fill="#fff"/>
+    <path d="M50 82 q-16 -2 -22 -12 q10 -6 22 -2 q12 -4 22 2 q-6 10 -22 12" fill="url(#furG)" opacity="0"/>
+  </symbol>
+</svg>
+
 <div class="chatbox">
   <div class="header">
-    <div class="avatar">🧸</div>
+    <div class="avatar"><svg><use href="#bear"/></svg></div>
     <div>
       <div class="hname">Luiz AI</div>
-      <div class="hstatus"><span class="dot"></span>online · <span id="moodLabel">friendly</span></div>
+      <div class="hstatus"><span class="dot"></span>mtandaoni · <span id="moodLabel">friendly</span></div>
     </div>
     <div class="spacer"></div>
-    <button class="iconbtn" id="clearBtn" title="Clear chat">🧽</button>
+    <button class="iconbtn" id="tabBtn" title="Kuhusu Luiz AI">👤</button>
   </div>
-
-  <div class="moodbar" id="moodbar"></div>
 
   <div id="chat"></div>
 
   <div class="inputArea">
-    <input id="input" type="text" placeholder="Andika hapa..." autocomplete="off" enterkeyhint="send">
-    <button id="sendBtn" title="Send">➤</button>
+    <input id="input" type="text" placeholder="Andika ujumbe hapa..." autocomplete="off" enterkeyhint="send">
+    <button class="roundbtn" id="micBtn" title="Zungumza">🎤</button>
+    <button class="roundbtn" id="sendBtn" title="Tuma">➤</button>
+  </div>
+
+  <!-- tab: mmiliki + personality -->
+  <div class="sheetback" id="sheetBack"></div>
+  <div class="sheet" id="sheet">
+    <div class="grab"></div>
+
+    <h3>👤 Mwenye Nyumbani</h3>
+    <div class="owner">
+      <div class="big"><svg><use href="#bear"/></svg></div>
+      <div>
+        <b>Luiz Vad</b>
+        <small>Muundaji &amp; mmiliki wa Luiz AI 🧸</small>
+        <small>Imetengenezwa kwa Python + Flask + OpenAI</small>
+      </div>
+    </div>
+    <p style="margin-top:10px">
+      Luiz AI ni msaidizi wa mazungumzo mwenye vibali vitatu — Mwenzi, Mkali na
+      Mtaalamu. Anaelewa Kiswahili na Kiingereza, na anakumbuka soga zako za karibuni.
+    </p>
+
+    <h3>🎭 Chagua Kibali</h3>
+    <div class="moodlist" id="moodList"></div>
+
+    <button class="danger" id="clearBtn">🧽 Futa kumbukumbu zote za soga</button>
   </div>
 </div>
 
@@ -135,44 +222,53 @@ body{
 const chat = document.getElementById('chat');
 const input = document.getElementById('input');
 const sendBtn = document.getElementById('sendBtn');
+const micBtn = document.getElementById('micBtn');
 const moodLabel = document.getElementById('moodLabel');
 
 const MOODS = [
-  {id:'friendly', label:'🧸 Friendly'},
-  {id:'savage', label:'😈 Savage'},
-  {id:'professional', label:'🤵 Pro'},
+  {id:'friendly', emoji:'🧸', name:'Mwenzi', desc:'Mcheshi, mwenye upendo, anatumia emoji kwa mapenzi.'},
+  {id:'savage', emoji:'😈', name:'Mkali', desc:'Kwanza anakucheka kwa ustaarabu, kisha anakupa jibu sahihi.'},
+  {id:'professional', emoji:'🤵', name:'Mtaalamu', desc:'Rahisi, muhtasari, emoji chache tu.'},
 ];
-const MOOD_EMOJI = {friendly:'🧸', savage:'😈', professional:'🤵'};
-const MOOD_NAME = {friendly:'Friendly', savage:'Savage', professional:'Pro'};
-
 let mood = localStorage.getItem('luiz_mood') || 'friendly';
-if (!MOOD_EMOJI[mood]) mood = 'friendly';
+if (!MOODS.some(m => m.id === mood)) mood = 'friendly';
 let sessionId = localStorage.getItem('luiz_session');
 if (!sessionId) {
   sessionId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()).replaceAll('-', '');
   localStorage.setItem('luiz_session', sessionId);
 }
 
-/* mood chips */
-const moodbar = document.getElementById('moodbar');
+/* tab (bottom sheet) */
+const sheet = document.getElementById('sheet');
+const openTab = () => sheet.parentElement.classList.add('open');
+const closeTab = () => sheet.parentElement.classList.remove('open');
+document.getElementById('tabBtn').onclick = openTab;
+document.getElementById('sheetBack').onclick = closeTab;
+
+/* mood cards */
+const moodList = document.getElementById('moodList');
 function renderMoods(){
-  moodbar.innerHTML = '';
+  moodList.innerHTML = '';
   MOODS.forEach(m => {
     const b = document.createElement('button');
-    b.className = 'chip' + (m.id === mood ? ' active' : '');
-    b.textContent = m.label;
+    b.className = 'moodcard' + (m.id === mood ? ' active' : '');
+    b.innerHTML = '<div class="memoji">' + m.emoji + '</div><div><b>' + m.name +
+      (m.id === mood ? ' ✓' : '') + '</b><small>' + m.desc + '</small></div>';
     b.onclick = () => {
-      if (mood === m.id) return;
-      mood = m.id;
-      localStorage.setItem('luiz_mood', mood);
-      moodLabel.textContent = mood;
-      renderMoods();
-      addBotMsg(MOOD_EMOJI[mood] + ' ' + MOOD_NAME[mood] + ' mode imewashwa!');
+      if (mood !== m.id) {
+        mood = m.id;
+        localStorage.setItem('luiz_mood', mood);
+        moodLabel.textContent = moodName(mood);
+        renderMoods();
+        addBotMsg(m.emoji + ' Kibali cha "' + m.name + '" kimewashwa!');
+      }
+      closeTab();
     };
-    moodbar.appendChild(b);
+    moodList.appendChild(b);
   });
 }
-moodLabel.textContent = mood;
+const moodName = id => (MOODS.find(m => m.id === id) || {}).name || id;
+moodLabel.textContent = moodName(mood);
 renderMoods();
 
 /* messages */
@@ -182,11 +278,11 @@ function bubble(cls, text){
   if (cls === 'bot') {
     const av = document.createElement('div');
     av.className = 'bavatar';
-    av.textContent = '🧸';
+    av.innerHTML = '<svg><use href="#bear"/></svg>';
     row.appendChild(av);
   }
   const m = document.createElement('div');
-  m.className = 'msg' + (text ? '' : ' welcome');
+  m.className = 'msg';
   m.textContent = text || '';
   row.appendChild(m);
   chat.appendChild(row);
@@ -198,6 +294,7 @@ const addUserMsg = t => bubble('user', t);
 
 function setBusy(b){
   sendBtn.disabled = b;
+  micBtn.disabled = b;
   input.disabled = b;
 }
 
@@ -219,7 +316,7 @@ async function send(){
 
   const typing = document.createElement('div');
   typing.className = 'row bot';
-  typing.innerHTML = '<div class="bavatar">🧸</div><div class="msg typing"><span></span><span></span><span></span></div>';
+  typing.innerHTML = '<div class="bavatar"><svg><use href="#bear"/></svg></div><div class="msg typing"><span></span><span></span><span></span></div>';
   chat.appendChild(typing);
   chat.scrollTop = chat.scrollHeight;
 
@@ -235,7 +332,7 @@ async function send(){
     });
     if (!res.ok || !res.body) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || ('HTTP ' + res.status));
+      throw new Error(err.error || ('Hitilafu ' + res.status));
     }
     typing.remove();
     streamBubble.closest('.row').style.display = 'flex';
@@ -268,7 +365,7 @@ async function send(){
         } catch (e) { if (e instanceof SyntaxError) continue; throw e; }
       }
     }
-    if (!botText) streamBubble.textContent = '🧸 (nimekimya kimya — jaribu tena)';
+    if (!botText) streamBubble.textContent = '🧸 (nimekimya — jaribu tena)';
     remember('bot', botText);
   } catch (e) {
     typing.remove();
@@ -291,7 +388,49 @@ document.getElementById('clearBtn').onclick = () => {
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({session_id:sessionId})
   }).catch(() => {});
-  addBotMsg('🧽 Kumbukumbu zimefutwa! Tunaanza upya.');
+  closeTab();
+  addBotMsg('🧽 Kumbukumbu zimefutwa! Tunaanza upya, bwana.');
+};
+
+/* ---------- voice input (Web Speech API) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null, listening = false;
+
+if (SR) {
+  recog = new SR();
+  recog.lang = 'sw-KE';
+  recog.interimResults = true;
+  recog.continuous = false;
+  recog.onresult = e => {
+    let t = '';
+    for (const r of e.results) t += r[0].transcript;
+    input.value = t;
+    if (e.results[e.results.length - 1].isFinal) {
+      stopListening();
+      send();
+    }
+  };
+  recog.onend = () => stopListening();
+  recog.onerror = () => stopListening();
+} else {
+  micBtn.style.display = 'none';
+}
+
+function stopListening(){
+  listening = false;
+  micBtn.classList.remove('listening');
+  try { recog && recog.stop(); } catch (e) {}
+}
+micBtn.onclick = () => {
+  if (!SR) return;
+  if (listening) { stopListening(); return; }
+  try {
+    recog.lang = /sw/i.test(navigator.language) ? 'sw-KE' : (navigator.language || 'sw-KE');
+    recog.start();
+    listening = true;
+    micBtn.classList.add('listening');
+    input.placeholder = 'Nasikiliza... sema sasa 🎤';
+  } catch (e) {}
 };
 
 /* restore history */
@@ -300,9 +439,11 @@ try { restored = JSON.parse(localStorage.getItem('luiz_history') || '[]'); } cat
 if (restored.length) {
   restored.forEach(m => (m.role === 'user' ? addUserMsg : addBotMsg)(m.text));
 } else {
-  bubble('bot', '').classList.add('welcome');
-  document.querySelector('.msg.welcome').textContent =
-    'Habari! Mimi ni Luiz AI 🧸 — uliza chochote, Kiswahili au English.\nUkisoma hii, badilisha mood 😈 upate pilipili!';
+  addBotMsg(
+    'Karibu bwana! 🧸 Mimi ni Luiz AI — msaidizi wako wa Kiswahili na Kiingereza.\n' +
+    'Uliza chochote, au bonyeza 👤 juu kuchagua kibali changu...\n' +
+    'Unajua vile — 😈 ipo hapo.'
+  );
 }
 input.focus();
 </script>
