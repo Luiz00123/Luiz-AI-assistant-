@@ -6,7 +6,7 @@
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.x-000000?logo=flask&logoColor=white)
 ![OpenAI](https://img.shields.io/badge/OpenAI-gpt--4o--mini-412991?logo=openai&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-17%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-23%20passing-brightgreen)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 **Luiz AI** is a chatbot backend powered by the OpenAI API, wrapped in a Flask
@@ -20,6 +20,7 @@ Swahili-English personality 🧸 — and can switch moods on demand.
 - 🎭 **Switchable personalities** — `friendly 🧸`, `savage 😈`, `professional 🤵`
 - 🌍 **Swahili-English persona** — a funny, friendly assistant vibe
 - 🖥️ **Web chat UI** — dark theme, typing indicator, mood switcher, saved history
+- 📲 **PWA** — installable app on Android/iOS: own icon, standalone window, offline shell
 - 🛡️ **Production hardening** — rate limiting, input validation, graceful errors
 - 🚀 **Deploy-ready** — `gunicorn` + one-file Render blueprint (`render.yaml`)
 
@@ -151,6 +152,17 @@ To power Luiz AI with **Z.ai** (GLM models), set these environment variables:
 No code changes needed — streaming, memory, moods and the UI keep working.
 Z.ai's `glm-4.7-flash` and `glm-4.5-flash` models are **free**, so Luiz AI can
 run at zero AI cost. Check `/healthz` — it reports the active `provider`.
+
+## Install as an App (PWA)
+
+Luiz AI is a full PWA:
+
+- **Android (Chrome):** open the site → menu ⋮ → **Install app** (or the 📲 button in the 👤 tab)
+- **iPhone (Safari):** Share ⬆️ → **Add to Home Screen**
+
+It then runs standalone with its own 🧸 icon, no browser bars, and the static
+shell (UI + icons) is cached by a service worker for instant repeat visits.
+Chat itself always needs network — it talks to the live AI.
 
 ## Deploy to Render
 
