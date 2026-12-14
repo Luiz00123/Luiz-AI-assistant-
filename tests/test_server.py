@@ -44,6 +44,28 @@ def test_home_serves_ui(api):
     assert b"chat/stream" in res.data
     assert b"Mwenye Nyumbani" in res.data
     assert b"micBtn" in res.data
+    assert b"manifest.webmanifest" in res.data
+
+
+def test_pwa_assets_served(api):
+    manifest_res = api.get("/manifest.webmanifest")
+    assert manifest_res.status_code == 200
+    assert manifest_res.content_type == "application/manifest+json"
+    body = manifest_res.get_json()
+    assert body["name"].startswith("Luiz AI")
+    assert body["display"] == "standalone"
+    assert len(body["icons"]) == 2
+
+    sw_res = api.get("/sw.js")
+    assert sw_res.status_code == 200
+    assert "text/javascript" in sw_res.content_type
+    assert b"luiz-ai-v1" in sw_res.data
+
+    for size in ("192", "512"):
+        icon_res = api.get(f"/icon-{size}.png")
+        assert icon_res.status_code == 200
+        assert icon_res.content_type == "image/png"
+        assert icon_res.data[:4] == b"\x89PNG"
 
 
 def test_healthz(api):

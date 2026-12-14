@@ -1,0 +1,27 @@
+{
+  "name": "Luiz AI 🧸",
+  "short_name": "Luiz AI",
+  "description": "Msaidizi wako wa Kiswahili na Kiingereza — majibu ya moja kwa moja, kumbukumbu na vibali.",
+  "lang": "sw",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0b1120",
+  "categories": ["productivity", "social"],
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

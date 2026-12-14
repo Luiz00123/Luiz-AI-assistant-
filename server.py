@@ -37,6 +37,8 @@ MAX_MESSAGE_CHARS = int(os.getenv("MAX_MESSAGE_CHARS", "4000"))
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"), base_url=BASE_URL)
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
 
 def _provider(base_url: str | None = None) -> str:
     """Human-readable provider name derived from the base URL."""
@@ -167,7 +169,27 @@ def _sse(payload: dict) -> str:
 # ---------------------------------------------------------------------------
 @app.get("/")
 def home():
-    return send_from_directory(os.path.dirname(os.path.abspath(__file__)), "index.html")
+    return send_from_directory(BASE_DIR, "index.html")
+
+
+@app.get("/manifest.webmanifest")
+def manifest():
+    return send_from_directory(
+        BASE_DIR, "manifest.webmanifest", mimetype="application/manifest+json"
+    )
+
+
+@app.get("/sw.js")
+def service_worker():
+    return send_from_directory(
+        BASE_DIR, "sw.js", mimetype="text/javascript", max_age=0
+    )
+
+
+@app.get("/icon-192.png")
+@app.get("/icon-512.png")
+def icon():
+    return send_from_directory(BASE_DIR, request.path.lstrip("/"), mimetype="image/png")
 
 
 @app.get("/healthz")
