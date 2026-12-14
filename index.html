@@ -357,21 +357,34 @@ async function send(){
   typing.innerHTML = '<div class="bavatar"><svg><use href="#bear"/></svg></div><div class="msg typing"><span></span><span></span><span></span></div>';
   chat.appendChild(typing);
   chat.scrollTop = chat.scrollHeight;
+  const typingStart = Date.now();
+  const waitTimer = setInterval(() => {
+    const secs = Math.round((Date.now() - typingStart) / 1000);
+    if (secs >= 5 && typing.isConnected) {
+      typing.querySelector('.msg').textContent = 'Ikifikiri... ' + secs + 's';
+      typing.querySelector('.msg').classList.remove('typing');
+    }
+  }, 1000);
 
   let botText = '';
   const streamBubble = bubble('bot', '');
   streamBubble.closest('.row').style.display = 'none';
 
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 90000);
+
   try {
     const res = await fetch('/chat/stream', {
       method:'POST',
       headers:{'Content-Type':'application/json', 'X-Session-Id':sessionId},
-      body:JSON.stringify({message:text, mood})
+      body:JSON.stringify({message:text, mood}),
+      signal: controller.signal
     });
     if (!res.ok || !res.body) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.error || ('Hitilafu ' + res.status));
     }
+    clearInterval(waitTimer);
     typing.remove();
     streamBubble.closest('.row').style.display = 'flex';
 
@@ -406,10 +419,15 @@ async function send(){
     if (!botText) streamBubble.innerHTML = mdRender('🧸 (nimekimya — jaribu tena)');
     remember('bot', botText);
   } catch (e) {
+    clearInterval(waitTimer);
     typing.remove();
     streamBubble.closest('.row').style.display = 'flex';
-    streamBubble.innerHTML = mdRender('😅 ' + e.message);
+    const msg = e.name === 'AbortError'
+      ? '😅 Nimekwisha subiri zaidi ya sekunde 90 — provider ni mpowoto poloto. Jaribu tena au badilisha model.'
+      : '😅 ' + e.message;
+    streamBubble.innerHTML = mdRender(msg);
   } finally {
+    clearTimeout(timeoutId);
     setBusy(false);
     input.focus();
   }

@@ -195,7 +195,8 @@ def test_openai_failure_returns_502(api, monkeypatch):
     monkeypatch.setattr(server.client.chat.completions, "create", boom)
     res = api.post("/chat", json={"message": "hi"})
     assert res.status_code == 502
-    assert "hiccuped" in res.get_json()["error"]
+    error = res.get_json()["error"]
+    assert "api down" in error and "Hitilafu kutoka" in error
 
 
 def test_stream_failure_sends_error_event(api, monkeypatch):
@@ -205,5 +206,41 @@ def test_stream_failure_sends_error_event(api, monkeypatch):
     monkeypatch.setattr(server.client.chat.completions, "create", boom)
     res = api.post("/chat/stream", json={"message": "hi"})
     body = res.data.decode()
-    assert "hiccuped" in body
+    assert "api down" in body
     assert "[DONE]" in body
+
+
+def test_transient_failure_is_retried(api, monkeypatch):
+    calls = {"n": 0}
+
+    def flaky(model, messages, stream=False):
+        calls["n"] += 1
+        if calls["n"] < 3:
+            raise RuntimeError("temporarily overloaded")
+        return SimpleNamespace(
+            choices=[SimpleNamespace(message=SimpleNamespace(content="Sawa! 🧸"))]
+        )
+
+    monkeypatch.setattr(server.client.chat.completions, "create", flaky)
+    res = api.post("/chat", json={"message": "hi"})
+    assert res.status_code == 200
+    assert res.get_json()["reply"] == "Sawa! 🧸"
+    assert calls["n"] == 3
+
+
+def test_zai_provider_remaps_openai_model(monkeypatch):
+    monkeypatch.setattr(server, "BASE_URL", "https://api.z.ai/api/paas/v4/")
+    monkeypatch.setattr(server, "MODEL", "gpt-4o-mini")
+    assert server._effective_model() == "glm-4.7-flash"
+    monkeypatch.setattr(server, "MODEL", "glm-4.6")
+    assert server._effective_model() == "glm-4.6"
+    monkeypatch.setattr(server, "BASE_URL", None)
+    monkeypatch.setattr(server, "MODEL", "gpt-4o-mini")
+    assert server._effective_model() == "gpt-4o-mini"
+
+
+def test_friendly_error_never_leaks_api_key(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-secret-value")
+    exc = RuntimeError("bad key sk-secret-value rejected")
+    assert "sk-secret-value" not in server._friendly_error(exc)
+    assert "***" in server._friendly_error(exc)
