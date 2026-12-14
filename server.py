@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import time
 import uuid
 from collections.abc import Iterator
@@ -48,6 +49,46 @@ def _provider(base_url: str | None = None) -> str:
     if "openai" in host:
         return "openai"
     return host
+
+
+ZAI_DEFAULT_MODEL = "glm-4.7-flash"
+OPENAI_MODEL_PATTERN = re.compile(r"^(gpt-|o\d|chatgpt)", re.IGNORECASE)
+
+
+def _effective_model() -> str:
+    """Remap OpenAI-only model names when the provider is Z.ai.
+
+    A very common deploy mistake: switching OPENAI_BASE_URL to Z.ai but
+    leaving OPENAI_MODEL as gpt-4o-mini — every request then fails with an
+    invalid-model error. Instead of failing, use a working GLM model.
+    """
+    if _provider() == "z.ai" and OPENAI_MODEL_PATTERN.match(MODEL or ""):
+        return ZAI_DEFAULT_MODEL
+    return MODEL
+
+
+def _friendly_error(exc: Exception) -> str:
+    """Turn a provider exception into an honest, user-visible message."""
+    api_key = os.getenv("OPENAI_API_KEY") or ""
+    msg = str(exc) or exc.__class__.__name__
+    if api_key:
+        msg = msg.replace(api_key, "***")
+    return f"Hitilafu kutoka {_provider()}: {msg[:300]}"
+
+
+def _with_retries(fn, attempts: int = 3):
+    """Retry transient provider failures with a short backoff."""
+    last_exc: Exception | None = None
+    for attempt in range(attempts):
+        try:
+            return fn()
+        except Exception as exc:
+            last_exc = exc
+            log.warning("provider attempt %d/%d failed: %s", attempt + 1, attempts, exc)
+            if attempt < attempts - 1:
+                time.sleep(0.5 * (attempt + 1))
+    assert last_exc is not None
+    raise last_exc
 
 _sessions: dict[str, list[dict]] = {}
 _rate: dict[str, list[float]] = {}
@@ -91,12 +132,18 @@ def _remember(session_id: str, reply: str) -> None:
 
 
 def _ask(messages: list[dict]) -> str:
-    res = client.chat.completions.create(model=MODEL, messages=messages)
+    res = _with_retries(
+        lambda: client.chat.completions.create(model=_effective_model(), messages=messages)
+    )
     return res.choices[0].message.content or ""
 
 
 def _stream(messages: list[dict]) -> Iterator[str]:
-    return client.chat.completions.create(model=MODEL, messages=messages, stream=True)
+    return _with_retries(
+        lambda: client.chat.completions.create(
+            model=_effective_model(), messages=messages, stream=True
+        )
+    )
 
 
 def _validated_message() -> tuple[str | None, str | None]:
@@ -125,7 +172,13 @@ def home():
 
 @app.get("/healthz")
 def healthz():
-    return jsonify({"status": "ok", "model": MODEL, "provider": _provider(), "sessions": len(_sessions)})
+    return jsonify({
+        "status": "ok",
+        "model": _effective_model(),
+        "configured_model": MODEL,
+        "provider": _provider(),
+        "sessions": len(_sessions),
+    })
 
 
 @app.post("/chat")
@@ -139,9 +192,9 @@ def chat():
     session_id = _session_id()
     try:
         reply = _ask(_build_messages(session_id, text))
-    except Exception:
+    except Exception as exc:
         log.exception("openai request failed")
-        return jsonify({"error": "Luiz AI's brain hiccuped — try again in a moment 🧸"}), 502
+        return jsonify({"error": _friendly_error(exc)}), 502
     _remember(session_id, reply)
     return jsonify({"reply": reply, "session_id": session_id})
 
@@ -170,9 +223,9 @@ def chat_stream():
             _remember(session_id, "".join(collected))
             yield _sse({"session_id": session_id, "mood": mood or DEFAULT_MOOD})
             yield "data: [DONE]\n\n"
-        except Exception:
+        except Exception as exc:
             log.exception("streaming request failed")
-            yield _sse({"error": "Luiz AI's brain hiccuped mid-sentence 🧸"})
+            yield _sse({"error": _friendly_error(exc)})
             yield "data: [DONE]\n\n"
 
     return Response(stream_with_context(generate()), mimetype="text/event-stream")
@@ -188,10 +241,20 @@ def reset():
     return jsonify({"status": "memory wiped 🧽", "session_id": session_id})
 
 
+@app.errorhandler(Exception)
+def unhandled_error(exc: Exception):
+    """Never return an HTML 500 — always JSON, always honest."""
+    if isinstance(exc, Exception) and getattr(exc, "code", None) == 404:
+        return jsonify({"error": "route haipatikani"}), 404
+    log.exception("unhandled error")
+    return jsonify({"error": _friendly_error(exc)}), 500
+
+
 @app.get("/config")
 def config():
     return jsonify({
-        "model": MODEL,
+        "model": _effective_model(),
+        "configured_model": MODEL,
         "provider": _provider(),
         "default_mood": DEFAULT_MOOD,
         "moods": list(VALID_MOODS),
